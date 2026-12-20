@@ -87,6 +87,27 @@ verify extension availability at `INIT`, never assume it.
 
 ---
 
+## Architecture diagram
+
+```text
+ SchedulerPort tick (declared cadence)
+        │
+        ▼
+ ┌──────────────────────────────────────────────────────────────┐
+ │ ORCHESTRATOR (single-flight via LockPort)                    │
+ │  reap stale ─▶ readiness (prerequisites) ─▶ retries ─▶ emit  │
+ └──────────────────────────────────────────────────────────────┘
+        │  QueueStorePort on the DECLARED store (probe-proven claim)
+        ▼  queue rows + dependency edges + per-kind config data
+ WORKERS (per kind, competing): atomic claim ─▶ dispatch
+        ├─ in-store function        ├─ async HTTP + callback
+        └─ application worker       └─ managed-queue consumer
+        │
+   failed → capped backoff + jitter → queued | dead-letter (DLQ)
+```
+
+---
+
 ## Requirements
 
 - Any agent capable of loading a system prompt (or the `skills` CLI).
